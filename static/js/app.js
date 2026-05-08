@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPresetSelect();
     loadIpaChart();
     initEventListeners();
+    initIPAKeyboardModal();
 });
 
 /**
@@ -396,6 +397,91 @@ function exportLanguage(format) {
     if (!state.currentLanguageId) return;
     
     window.location.href = `/api/language/${state.currentLanguageId}/export/${format}`;
+}
+
+/**
+ * IPA Keyboard modal
+ */
+function initIPAKeyboardModal() {
+    const dialog = document.getElementById('ipa-kb-dialog');
+    const iframe = document.getElementById('ipa-kb-iframe');
+    let pendingMode = null;
+    let iframeReady = false;
+
+    // Open keyboard when either "IPA Keyboard" button is clicked
+    document.querySelectorAll('.btn-open-kb').forEach(btn => {
+        btn.addEventListener('click', () => {
+            pendingMode = btn.dataset.mode;
+            const initial = pendingMode === 'consonant'
+                ? [...state.selectedConsonants]
+                : [...state.selectedVowels];
+
+            if (iframeReady) {
+                iframe.contentWindow.postMessage({ type: 'ipa-init', mode: pendingMode, initial }, '*');
+            }
+            dialog.showModal();
+        });
+    });
+
+    // Close on backdrop click
+    dialog.addEventListener('click', e => {
+        if (e.target === dialog) dialog.close();
+    });
+
+    // Messages from the iframe
+    window.addEventListener('message', e => {
+        if (e.data.type === 'ipa-ready') {
+            iframeReady = true;
+            // If the dialog is already open, send init now
+            if (dialog.open && pendingMode) {
+                const initial = pendingMode === 'consonant'
+                    ? [...state.selectedConsonants]
+                    : [...state.selectedVowels];
+                iframe.contentWindow.postMessage({ type: 'ipa-init', mode: pendingMode, initial }, '*');
+            }
+        }
+
+        if (e.data.type === 'ipa-confirm') {
+            const phonemes = e.data.phonemes || [];
+            if (e.data.mode === 'consonant') {
+                state.selectedConsonants = new Set(phonemes);
+                syncPickerButtons(elements.consonantPicker, state.selectedConsonants);
+            } else {
+                state.selectedVowels = new Set(phonemes);
+                syncPickerButtons(elements.vowelPicker, state.selectedVowels);
+            }
+            dialog.close();
+        }
+
+        if (e.data.type === 'ipa-cancel') {
+            dialog.close();
+        }
+    });
+}
+
+/**
+ * Sync the quick-pick buttons to match the keyboard selection.
+ * Buttons already in the picker get toggled; new phonemes (not in the
+ * picker list) are added as new buttons.
+ */
+function syncPickerButtons(pickerEl, selectionSet) {
+    // Update existing buttons
+    pickerEl.querySelectorAll('.phoneme-btn').forEach(btn => {
+        btn.classList.toggle('selected', selectionSet.has(btn.textContent));
+    });
+
+    // Add buttons for phonemes the quick-picker doesn't already show
+    const existing = new Set(
+        [...pickerEl.querySelectorAll('.phoneme-btn')].map(b => b.textContent)
+    );
+    selectionSet.forEach(sym => {
+        if (!existing.has(sym)) {
+            const type = pickerEl.id === 'consonant-picker' ? 'consonant' : 'vowel';
+            const btn = createPhonemeButton(sym, type);
+            btn.classList.add('selected');
+            pickerEl.appendChild(btn);
+        }
+    });
 }
 
 /**

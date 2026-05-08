@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ConlangGen - Constructed Language Generator</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
     <header>
@@ -72,12 +73,18 @@
 
                     <div class="tab-content" id="tab-custom">
                         <div class="form-group">
-                            <label>Consonants (click to select)</label>
+                            <div class="phoneme-label-row">
+                                <label>Consonants (click to select)</label>
+                                <button type="button" class="btn-open-kb" data-mode="consonant">⌨ IPA Keyboard</button>
+                            </div>
                             <div id="consonant-picker" class="phoneme-picker"></div>
                             <input type="hidden" id="custom-consonants">
                         </div>
                         <div class="form-group">
-                            <label>Vowels (click to select)</label>
+                            <div class="phoneme-label-row">
+                                <label>Vowels (click to select)</label>
+                                <button type="button" class="btn-open-kb" data-mode="vowel">⌨ IPA Keyboard</button>
+                            </div>
                             <div id="vowel-picker" class="phoneme-picker"></div>
                             <input type="hidden" id="custom-vowels">
                         </div>
@@ -243,5 +250,11 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    <dialog id="ipa-kb-dialog">
+        <div class="ipa-kb-dialog-inner">
+            <iframe id="ipa-kb-iframe" src="/ipa-keyboard" title="IPA Phoneme Picker"></iframe>
+        </div>
+    </dialog>
 </body>
 </html>

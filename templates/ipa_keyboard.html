@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPA Phoneme Picker</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --paper: #faf7f2;
+  --ink: #1a1612;
+  --muted: #7a6e62;
+  --border: #ccc4b4;
+  --key-bg: #ffffff;
+  --key-shadow: #c8bfb0;
+  --accent: #8b3a3a;
+  --accent2: #2a5c8b;
+  --accent3: #3a7a3a;
+  --accent4: #7a5c2a;
+  --accent5: #8a4f7d;
+  --accent6: #2f6f66;
+  --selected-bg: #8b3a3a;
+  --selected-text: #fff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'EB Garamond', serif;
+  padding: 1rem;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b8a898' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.container { max-width: 980px; margin: 0 auto; }
+
+/* Header */
+.kb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+.kb-header h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+.kb-mode-badge {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+}
+
+/* Selection chips */
+.selection-wrap {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.6rem;
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.selection-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-style: italic;
+  white-space: nowrap;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 1;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--selected-bg);
+  color: var(--selected-text);
+  border-radius: 4px;
+  padding: 0.15rem 0.4rem 0.15rem 0.5rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.95rem;
+}
+.chip-remove {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 0 0.1rem;
+}
+.chip-remove:hover { color: #fff; }
+
+.btn-clear-all {
+  font-family: 'EB Garamond', serif;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.btn-clear-all:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Last char indicator */
+.last-char-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-style: italic;
+  min-height: 1.8rem;
+  padding: 0.2rem 0;
+  margin-bottom: 0.4rem;
+  transition: color 0.15s;
+}
+.last-char-name.active { color: var(--ink); }
+.last-char-sym {
+  font-family: 'Fira Code', monospace;
+  font-style: normal;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+/* KEYBOARD */
+.keyboard {
+  user-select: none;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.kb-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  justify-content: flex-start;
+  position: relative;
+}
+
+.key {
+  position: relative;
+  background: var(--key-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  box-shadow: 0 2px 0 var(--key-shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+  overflow: visible;
+  min-width: 62px;
+  height: 62px;
+  margin-bottom: 0.9rem;
+}
+
+.key:hover { border-color: var(--accent); }
+.key:active, .key.pressed {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--key-shadow);
+  border-color: var(--accent);
+  background: #fff8f5;
+}
+.key.phys-pressed {
+  border-color: var(--accent);
+  background: #fff1eb;
+  box-shadow: 0 0 0 2px rgba(139,58,58,0.2), 0 0 18px rgba(139,58,58,0.22);
+}
+
+/* Key quadrants */
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  gap: 1px;
+}
+
+.kc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.9rem;
+  border-radius: 2px;
+  line-height: 1.05;
+  color: var(--ink);
+  background: transparent;
+  position: relative;
+  padding: 0.2rem 0.15rem;
+}
+
+.kc.base      { font-size: 0.9rem;  background: rgba(26,22,18,0.08); }
+.kc.shift     { font-size: 0.8rem;  background: rgba(42,92,139,0.16); }
+.kc.ctrl      { font-size: 0.8rem;  background: rgba(138,79,125,0.16); }
+.kc.alt       { font-size: 0.8rem;  background: rgba(58,122,58,0.16); }
+.kc.altshift  { font-size: 0.76rem; background: rgba(122,92,42,0.16); }
+.kc.ctrlshift { font-size: 0.76rem; background: rgba(47,111,102,0.16); }
+.kc.active    { box-shadow: inset 0 0 0 2px rgba(139,58,58,0.38); }
+.kc.has-value { cursor: pointer; }
+.kc.has-value:hover { box-shadow: inset 0 0 0 2px rgba(139,58,58,0.55); background-color: rgba(139,58,58,0.1) !important; }
+
+/* Selected state — phoneme is in the current selection */
+.kc.is-selected {
+  background-color: var(--selected-bg) !important;
+  color: var(--selected-text) !important;
+  box-shadow: none !important;
+}
+.kc.is-selected:hover {
+  background-color: #a04040 !important;
+  box-shadow: none !important;
+}
+
+.kc-ipa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1em;
+}
+
+.key-real {
+  position: absolute;
+  left: 50%;
+  bottom: -1rem;
+  transform: translateX(-50%);
+  font-family: 'EB Garamond', serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.key.wide   { min-width: 92px; }
+.key.wider  { min-width: 110px; }
+.key.widest { min-width: 200px; }
+
+.key.fn { background: #f0ece4; min-width: 62px; }
+.key.fn .kc {
+  font-family: 'EB Garamond', serif;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.leg { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.leg-swatch {
+  width: 14px; height: 14px; border-radius: 3px;
+  border: 1px solid var(--border); background: var(--key-bg); position: relative;
+}
+.leg-swatch::after {
+  content: ''; position: absolute; inset: 2px; border-radius: 2px;
+  background: currentColor; opacity: 0.16;
+}
+.leg-base { color: var(--ink); }
+.leg-shift { color: var(--accent2); }
+.leg-ctrl { color: var(--accent5); }
+.leg-alt { color: var(--accent3); }
+.leg-altshift { color: var(--accent4); }
+.leg-ctrlshift { color: var(--accent6); }
+
+/* Footer */
+.kb-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.btn {
+  font-family: 'EB Garamond', serif;
+  font-size: 0.95rem;
+  padding: 0.5rem 1.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+.btn-cancel { background: transparent; color: var(--muted); }
+.btn-cancel:hover { border-color: var(--muted); color: var(--ink); }
+.btn-done {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.btn-done:hover { background: #a04040; }
+.btn-count { font-style: italic; font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="kb-header">
+    <h2 id="kb-title">Select Phonemes</h2>
+    <span class="kb-mode-badge" id="kb-mode-badge">consonants</span>
+  </div>
+
+  <div class="selection-wrap">
+    <span class="selection-label">Selected:</span>
+    <div class="chips" id="kb-chips"></div>
+    <button class="btn-clear-all" onclick="clearSelection()">Clear all</button>
+  </div>
+
+  <div class="last-char-name" id="lastCharName"></div>
+
+  <div class="keyboard" id="keyboard"></div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-swatch leg-ctrlshift"></div> Shift+Control — top left</div>
+    <div class="leg"><div class="leg-swatch leg-shift"></div> Shift — top center</div>
+    <div class="leg"><div class="leg-swatch leg-altshift"></div> Shift+Option — top right</div>
+    <div class="leg"><div class="leg-swatch leg-ctrl"></div> Control — bottom left</div>
+    <div class="leg"><div class="leg-swatch leg-base"></div> Base — bottom center</div>
+    <div class="leg"><div class="leg-swatch leg-alt"></div> Option — bottom right</div>
+  </div>
+
+  <div class="kb-footer">
+    <button class="btn btn-cancel" onclick="sendCancel()">Cancel</button>
+    <button class="btn btn-done" id="doneBtn" onclick="sendConfirm()">
+      Use <span class="btn-count" id="done-count">0</span> Phonemes
+    </button>
+  </div>
+</div>
+
+<script>
+const MAP = {
+  '`': ['ʔ', 'ʕ', 'ʡ', 'ʢ', 'ʜ', null],
+  '1': ['ˈ', 'ˌ', '|', '‖', '↑', '↓'],
+  '2': ['.', '‿', '͡', '͜', '̩', '̯'],
+  '3': ['ː', 'ˑ', '̆', '̚', 'ⁿ', 'ˡ'],
+  '4': ['ʰ', 'ʷ', 'ʲ', 'ˠ', 'ˤ', '˞'],
+  '5': ['̥', '̬', '̤', '̰', '̃', '̴'],
+  '6': ['̪', '̼', '̺', '̻', '̹', '̜'],
+  '7': ['̟', '̠', '̈', '̽', '̝', '̞'],
+  '8': ['˥', '˦', '˧', '˨', '˩', '˥˩'],
+  '9': ['˩˥', '̋', '́', '̄', '̀', '̌'],
+  '0': ['̂', '̏', '↗', '↘', null, null],
+  '-': ['/', '[', ']', '{', '⟨', '⟩'],
+  '=': ['ʼ', '"', null, null, null, null],
+  'q': ['q', 'ʔ', 'ʡ', 'ʢ', null, null],
+  'w': ['w', 'ʍ', 'ɰ', 'ʟ', null, null],
+  'e': ['e', 'ɛ', 'ə', 'ɘ', 'ø', 'œ'],
+  'r': ['r', 'ɾ', 'ɹ', 'ɻ', 'ɺ', 'ʀ'],
+  't': ['t', 'θ', 'ʈ', 'tʼ', 'c', 'ɗ'],
+  'y': ['y', 'ʏ', 'ɨ', 'ʉ', 'ɥ', null],
+  'u': ['u', 'ʊ', 'ɯ', 'ʌ', 'ɤ', 'ɯ'],
+  'i': ['i', 'ɪ', 'ɨ', 'ʉ', null, null],
+  'o': ['o', 'ɔ', 'ɵ', 'ɤ', 'ɞ', 'ʌ'],
+  'p': ['p', 'ɸ', 'pʼ', 'ʘ', 'ɓ', 'ʙ'],
+  '[': ['[', '{', '⟨', null, null, null],
+  ']': [']', '}', '⟩', null, null, null],
+  '\\': ['|', '‖', '͡', '͜', '/', null],
+  'a': ['a', 'æ', 'ɑ', 'ɶ', 'ɒ', 'ɐ'],
+  's': ['s', 'ʃ', 'ʂ', 'sʼ', 'ɕ', 'ʑ'],
+  'd': ['d', 'ð', 'ɖ', null, 'ɗ', null],
+  'f': ['f', 'ɸ', 'β', 'v', 'ⱱ', 'ʋ'],
+  'g': ['ɡ', 'ɣ', 'ɢ', 'ɠ', 'ʛ', null],
+  'h': ['h', 'ħ', 'ɦ', 'ʕ', 'ʜ', 'ʢ'],
+  'j': ['j', 'ʝ', 'ʎ', 'ɥ', 'ʄ', null],
+  'k': ['k', 'x', 'q', 'kʼ', 'c', 'ɟ'],
+  'l': ['l', 'ɬ', 'ɭ', 'ɮ', 'ɺ', 'ʟ'],
+  ';': ['n', 'ŋ', 'ɲ', 'ɱ', 'ɳ', 'ɴ'],
+  "'": ['ʼ', 'ʔ', 'ˀ', null, null, null],
+  'z': ['z', 'ʒ', 'ʐ', null, 'ɧ', null],
+  'x': ['x', 'χ', 'ʁ', 'ʀ', null, null],
+  'c': ['c', 'ç', 'ɕ', 'ǂ', 'ɟ', 'ʄ'],
+  'v': ['v', 'β', 'ʋ', 'ⱱ', null, null],
+  'b': ['b', 'ɓ', 'β', 'ʙ', null, null],
+  'n': ['n', 'ɳ', 'ɲ', 'ɴ', 'ŋ', 'ɱ'],
+  'm': ['m', 'ɱ', 'ɴ', 'ʙ', null, null],
+  ',': ['ǀ', 'ǃ', 'ǂ', 'ǁ', 'ʘ', null],
+  '.': ['ɐ', 'ä', 'ɒ', 'ɑ', 'ɜ', 'ɞ'],
+  '/': ['ɾ', 'ɽ', 'ɹ', 'ɻ', 'ɺ', 'ʀ'],
+  ' ': [' ', ' ', ' ', ' ', ' ', ' '],
+};
+
+const ROWS = [
+  { keys: ['`','1','2','3','4','5','6','7','8','9','0','-','='], label: 'number row', indent: 0 },
+  { keys: ['q','w','e','r','t','y','u','i','o','p','[',']','\\'], label: 'top row', indent: 34 },
+  { keys: ['a','s','d','f','g','h','j','k','l',';',"'"], label: 'home row', indent: 46 },
+  { keys: ['z','x','c','v','b','n','m',',','.','/'], label: 'bottom row', indent: 74 },
+];
+
+const NAMES = {
+  'ʔ':'Glottal stop','ʕ':'Voiced pharyngeal fric.','ʡ':'Epiglottal stop','ʢ':'Voiced epiglottal fric.',
+  'ˈ':'Primary stress','ˌ':'Secondary stress','|':'Minor group','‖':'Major group',
+  '.':'Syllable break','‿':'Linking','ː':'Long','ˑ':'Half-long','̆':'Extra-short','̚':'No audible release',
+  'ⁿ':'Nasal release','ˡ':'Lateral release',
+  '↓':'Downstep','↑':'Upstep','↗':'Global rise','↘':'Global fall',
+  '˥':'Extra high tone','˦':'High tone','˧':'Mid tone','˨':'Low tone','˩':'Extra low tone',
+  '˥˩':'Falling tone','˩˥':'Rising tone',
+  'ʰ':'Aspirated','ʷ':'Labialized','ʲ':'Palatalized','ˠ':'Velarized','ˤ':'Pharyngealized','˞':'Rhoticity',
+  '̥':'Voiceless','̬':'Voiced','̤':'Breathy voiced','̰':'Creaky voiced','̃':'Nasalized','̴':'Velarized/pharyngealized',
+  '̪':'Dental','̼':'Linguolabial','̺':'Apical','̻':'Laminal','̹':'More rounded','̜':'Less rounded',
+  '̟':'Advanced','̠':'Retracted','̈':'Centralized','̽':'Mid-centralized','̝':'Raised','̞':'Lowered',
+  'w':'Labial-velar approx.','ʍ':'Voiceless labial-velar fric.','ɰ':'Velar approx.','ʟ':'Velar lateral approx.',
+  'ɛ':'Open-mid front unrounded','e':'Close-mid front unrounded','ə':'Schwa','ɘ':'Close-mid central unrounded','ø':'Close-mid front rounded','œ':'Open-mid front rounded',
+  'r':'Alveolar trill','ɾ':'Alveolar flap','ɹ':'Alveolar approx.','ɻ':'Retroflex approx.','ɺ':'Alveolar lateral flap','ʀ':'Uvular trill','ɽ':'Retroflex flap',
+  't':'Voiceless alveolar stop','θ':'Voiceless dental fric.','ʈ':'Voiceless retroflex stop','ɗ':'Voiced dental/alveolar implosive',
+  'y':'Close front rounded','ʏ':'Near-close front rounded','ɨ':'Close central unrounded','ʉ':'Close central rounded','ɥ':'Labial-palatal approx.',
+  'u':'Close back rounded','ʊ':'Near-close back rounded','ɯ':'Close back unrounded','ʌ':'Open-mid back unrounded',
+  'i':'Close front unrounded','ɪ':'Near-close front unrounded',
+  'ɔ':'Open-mid back rounded','o':'Close-mid back rounded','ɵ':'Close-mid central rounded','ɤ':'Close-mid back unrounded','ɞ':'Open-mid central rounded',
+  'p':'Voiceless bilabial stop','ɸ':'Voiceless bilabial fric.','ʘ':'Bilabial click','ɓ':'Voiced bilabial implosive','ɶ':'Open front rounded',
+  'a':'Open front unrounded','æ':'Near-open front unrounded','ɑ':'Open back unrounded','ɒ':'Open back rounded','ɐ':'Near-open central',
+  's':'Voiceless alveolar fric.','ʃ':'Voiceless postalveolar fric.','ʂ':'Voiceless retroflex fric.','ɕ':'Voiceless alveolo-palatal fric.','ʑ':'Voiced alveolo-palatal fric.',
+  'd':'Voiced alveolar stop','ð':'Voiced dental fric.','ɖ':'Voiced retroflex stop',
+  'f':'Voiceless labiodental fric.','β':'Voiced bilabial fric.','v':'Voiced labiodental fric.','ʋ':'Labiodental approx.','ⱱ':'Labiodental flap',
+  'ɡ':'Voiced velar stop','ɣ':'Voiced velar fric.','ɢ':'Voiced uvular stop','ɠ':'Voiced velar implosive','ʛ':'Voiced uvular implosive',
+  'h':'Voiceless glottal fric.','ħ':'Voiceless pharyngeal fric.','ɦ':'Voiced glottal fric.','ʜ':'Voiceless epiglottal fric.',
+  'j':'Palatal approx.','ʝ':'Voiced palatal fric.','ʎ':'Palatal lateral approx.','ʄ':'Voiced palatal implosive',
+  'k':'Voiceless velar stop','x':'Voiceless velar fric.','q':'Voiceless uvular stop','c':'Voiceless palatal stop','ɟ':'Voiced palatal stop',
+  'l':'Alveolar lateral approx.','ɬ':'Voiceless alveolar lateral fric.','ɭ':'Retroflex lateral approx.','ɮ':'Voiced alveolar lateral fric.',
+  'ŋ':'Velar nasal','ɴ':'Uvular nasal','ɲ':'Palatal nasal','ɱ':'Labiodental nasal','ɳ':'Retroflex nasal',
+  'ʼ':'Ejective marker','ˀ':'Glottalization',
+  'z':'Voiced alveolar fric.','ʒ':'Voiced postalveolar fric.','ʐ':'Voiced retroflex fric.','ɧ':'Simultaneous ʃ and x',
+  'χ':'Voiceless uvular fric.','ʁ':'Voiced uvular fric.',
+  'ç':'Voiceless palatal fric.',
+  'b':'Voiced bilabial stop','ʙ':'Bilabial trill',
+  'n':'Alveolar nasal','m':'Bilabial nasal',
+  'ǀ':'Dental click','ǃ':'Postalveolar click','ǂ':'Palatal click','ǁ':'Alveolar lateral click',
+  'ä':'Open central unrounded','ɜ':'Open-mid central unrounded',
+  'tʼ':'Alveolar ejective','pʼ':'Bilabial ejective','kʼ':'Velar ejective','sʼ':'Alveolar ejective fric.',
+};
+
+// ── State ──────────────────────────────────────────────────────────
+const MOD_BITS = { shift: 1, alt: 2, ctrl: 4 };
+const MOD_ORDER = ['shift', 'alt', 'ctrl'];
+const MOD_LABELS = { shift: 'Shift', alt: 'Option', ctrl: 'Control' };
+
+let physMods = { shift: false, alt: false, ctrl: false };
+const pressedVirtKeys = new Set();
+let selectedPhonemes = new Set();
+let currentMode = 'consonant';
+
+function currentMask() {
+  return MOD_ORDER.reduce((m, mod) => physMods[mod] ? m | MOD_BITS[mod] : m, 0);
+}
+
+function layerLabel(mask = currentMask()) {
+  const active = MOD_ORDER.filter(mod => mask & MOD_BITS[mod]).map(mod => MOD_LABELS[mod]);
+  return active.length ? active.join(' + ') : 'Base';
+}
+
+function normalizeSlots(slots) {
+  const n = new Array(8).fill(null);
+  if (!Array.isArray(slots)) return n;
+  for (let i = 0; i < Math.min(slots.length, 8); i++) n[i] = slots[i] ?? null;
+  return n;
+}
+
+function fallbackMasks(mask) {
+  const masks = [];
+  for (let c = mask; ; c = (c - 1) & mask) { masks.push(c); if (c === 0) break; }
+  return masks.sort((a, b) => bitCount(b) - bitCount(a));
+}
+
+function bitCount(v) { let c = 0; while (v) { c += v & 1; v >>= 1; } return c; }
+
+function layerValue(slots, mask = currentMask()) {
+  const n = normalizeSlots(slots);
+  for (const c of fallbackMasks(mask)) { if (n[c] != null) return { value: n[c], mask: c }; }
+  return { value: null, mask: 0 };
+}
+
+function exactLayerValue(slots, mask = currentMask()) {
+  const n = normalizeSlots(slots);
+  return { value: n[mask] ?? null, mask };
+}
+
+// ── Selection ──────────────────────────────────────────────────────
+function togglePhoneme(sym) {
+  if (!sym || sym === ' ') return;
+  if (selectedPhonemes.has(sym)) selectedPhonemes.delete(sym);
+  else selectedPhonemes.add(sym);
+  renderChips();
+  buildKeyboard();
+}
+
+function clearSelection() {
+  selectedPhonemes.clear();
+  renderChips();
+  buildKeyboard();
+}
+
+function renderChips() {
+  const el = document.getElementById('kb-chips');
+  const countEl = document.getElementById('done-count');
+  el.innerHTML = '';
+  countEl.textContent = selectedPhonemes.size;
+
+  if (selectedPhonemes.size === 0) {
+    el.innerHTML = '<span style="font-size:0.82rem;color:var(--muted);font-style:italic;">Click keys to select phonemes…</span>';
+    return;
+  }
+  selectedPhonemes.forEach(sym => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = `${sym}<button class="chip-remove" title="Remove">×</button>`;
+    chip.querySelector('button').addEventListener('click', () => {
+      selectedPhonemes.delete(sym);
+      renderChips();
+      buildKeyboard();
+    });
+    el.appendChild(chip);
+  });
+}
+
+function updateLastChar(sym) {
+  const el = document.getElementById('lastCharName');
+  const name = sym ? (NAMES[sym] || '') : '';
+  el.classList.toggle('active', !!sym);
+  if (sym && name) el.innerHTML = `<span class="last-char-sym">${sym}</span>${name}`;
+  else if (sym) el.innerHTML = `<span class="last-char-sym">${sym}</span>`;
+  else el.innerHTML = '';
+}
+
+// ── Keyboard render ────────────────────────────────────────────────
+function buildKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+
+  ROWS.forEach(row => {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'kb-row';
+    rowDiv.style.marginLeft = `${row.indent || 0}px`;
+
+    row.keys.forEach(k => {
+      const slots = MAP[k] || [null,null,null,null];
+      const n = normalizeSlots(slots);
+      const keyEl = document.createElement('div');
+      keyEl.className = 'key';
+      keyEl.dataset.key = k;
+      if (pressedVirtKeys.has(k)) keyEl.classList.add('phys-pressed');
+      if (k === '\\' || k === "'" || k === ';') keyEl.classList.add('wide');
+
+      const grid = document.createElement('div');
+      grid.className = 'key-grid';
+
+      const activeMask = currentMask();
+      const activeResolved = (physMods.ctrl && physMods.alt)
+        ? { value: null, mask: -1 }
+        : activeMask <= 5 ? exactLayerValue(slots, activeMask) : layerValue(slots, activeMask);
+
+      const positions = [
+        { cls: 'ctrlshift', val: n[5], mask: 5 },
+        { cls: 'shift',     val: n[1], mask: 1 },
+        { cls: 'altshift',  val: n[3], mask: 3 },
+        { cls: 'ctrl',      val: n[4], mask: 4 },
+        { cls: 'base',      val: n[0], mask: 0 },
+        { cls: 'alt',       val: n[2], mask: 2 },
+      ];
+
+      positions.forEach(pos => {
+        const cell = document.createElement('div');
+        cell.className = 'kc ' + pos.cls;
+        if (pos.mask === activeResolved.mask) cell.classList.add('active');
+        if (pos.val && selectedPhonemes.has(pos.val)) cell.classList.add('is-selected');
+        const ipa = document.createElement('div');
+        ipa.className = 'kc-ipa';
+        ipa.textContent = pos.val || '';
+        cell.appendChild(ipa);
+        cell.title = pos.val ? `${pos.val} — ${NAMES[pos.val] || layerLabel(pos.mask)}` : layerLabel(pos.mask);
+        if (pos.val && pos.val !== ' ') {
+          cell.classList.add('has-value');
+          cell.addEventListener('mouseenter', () => updateLastChar(pos.val));
+          cell.addEventListener('mouseleave', () => updateLastChar(null));
+          cell.addEventListener('click', e => {
+            e.stopPropagation();
+            togglePhoneme(pos.val);
+            keyEl.classList.add('pressed');
+            setTimeout(() => keyEl.classList.remove('pressed'), 120);
+          });
+        }
+        grid.appendChild(cell);
+      });
+
+      keyEl.appendChild(grid);
+
+      const real = document.createElement('div');
+      real.className = 'key-real';
+      real.textContent = displayKeyLabel(k);
+      keyEl.appendChild(real);
+
+      rowDiv.appendChild(keyEl);
+    });
+
+    kb.appendChild(rowDiv);
+  });
+}
+
+function displayKeyLabel(key) {
+  const labels = { '`':'`','-':'-','=':'=','[':'[',']':']','\\':'\\',';':';',"'":`'`,',':',','.':'.','/':'/' };
+  return labels[key] || key.toUpperCase();
+}
+
+function setVirtualKeyPressed(key, on) {
+  if (!key) return;
+  if (on) pressedVirtKeys.add(key); else pressedVirtKeys.delete(key);
+  const el = document.querySelector(`.key[data-key="${CSS.escape(key)}"]`);
+  if (el) el.classList.toggle('phys-pressed', on);
+}
+
+function getPhysKey(e) {
+  const code = e.code;
+  if (code.startsWith('Key')) return code.slice(3).toLowerCase();
+  if (code.startsWith('Digit')) return code.slice(5);
+  const map = { 'Backquote':'`','Minus':'-','Equal':'=','BracketLeft':'[','BracketRight':']',
+    'Backslash':'\\','Semicolon':';','Quote':"'",'Comma':',','Period':'.','Slash':'/','Space':' ' };
+  return map[code] || null;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.metaKey) return;
+  if (e.key === 'Shift')   { physMods.shift = true; buildKeyboard(); return; }
+  if (e.key === 'Alt')     { physMods.alt   = true; buildKeyboard(); e.preventDefault(); return; }
+  if (e.key === 'Control') { physMods.ctrl  = true; buildKeyboard(); return; }
+  if (e.key === 'Escape')  { sendCancel(); return; }
+  if (e.key === 'Enter')   { sendConfirm(); return; }
+  if (physMods.ctrl && physMods.alt) return;
+  const physKey = getPhysKey(e);
+  const slots = MAP[physKey];
+  if (!slots) return;
+  setVirtualKeyPressed(physKey, true);
+  const activeMask = currentMask();
+  const active = activeMask <= 5 ? exactLayerValue(slots) : layerValue(slots);
+  if (active.value && active.value !== ' ') { e.preventDefault(); togglePhoneme(active.value); }
+});
+
+document.addEventListener('keyup', e => {
+  if (e.metaKey) return;
+  if (e.key === 'Shift')   { physMods.shift = false; buildKeyboard(); }
+  if (e.key === 'Alt')     { physMods.alt   = false; buildKeyboard(); }
+  if (e.key === 'Control') { physMods.ctrl  = false; buildKeyboard(); }
+  setVirtualKeyPressed(getPhysKey(e), false);
+});
+
+// ── postMessage API ────────────────────────────────────────────────
+window.addEventListener('message', e => {
+  if (e.data && e.data.type === 'ipa-init') {
+    currentMode = e.data.mode || 'consonant';
+    selectedPhonemes = new Set(e.data.initial || []);
+    document.getElementById('kb-title').textContent =
+      currentMode === 'consonant' ? 'Select Consonants' : 'Select Vowels';
+    document.getElementById('kb-mode-badge').textContent =
+      currentMode === 'consonant' ? 'consonants' : 'vowels';
+    renderChips();
+    buildKeyboard();
+  }
+});
+
+function sendConfirm() {
+  window.parent.postMessage({
+    type: 'ipa-confirm',
+    mode: currentMode,
+    phonemes: [...selectedPhonemes]
+  }, '*');
+}
+
+function sendCancel() {
+  window.parent.postMessage({ type: 'ipa-cancel' }, '*');
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+renderChips();
+buildKeyboard();
+
+// Signal to parent that we're ready to receive init message
+window.parent.postMessage({ type: 'ipa-ready' }, '*');
+</script>
+</body>
+</html>

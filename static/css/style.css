@@ -484,6 +484,65 @@ footer a {
     }
 }
 
+/* IPA Keyboard modal */
+#ipa-kb-dialog {
+    border: none;
+    border-radius: 12px;
+    padding: 0;
+    max-width: 95vw;
+    max-height: 90vh;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+
+#ipa-kb-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
+}
+
+.ipa-kb-dialog-inner {
+    width: min(1020px, 95vw);
+    height: min(700px, 88vh);
+    display: flex;
+}
+
+#ipa-kb-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+/* Label row with "Open keyboard" button */
+.phoneme-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.phoneme-label-row label {
+    margin-bottom: 0;
+}
+
+.btn-open-kb {
+    font-size: 0.82rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--primary-color);
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.btn-open-kb:hover {
+    background: var(--primary-color);
+    color: white;
+}
+
 /* Loading State */
 .loading {
     position: relative;

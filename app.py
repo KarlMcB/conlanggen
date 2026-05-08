@@ -31,6 +31,12 @@ def index():
     return render_template('index.html', presets=LANGUAGE_PRESETS)
 
 
+@app.route('/ipa-keyboard')
+def ipa_keyboard():
+    """Standalone IPA phoneme picker (embedded as iframe)"""
+    return render_template('ipa_keyboard.html')
+
+
 @app.route('/api/presets')
 def get_presets():
     """Get list of available language presets"""
