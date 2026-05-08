@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConlangGen - Constructed Language Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>🌍 ConlangGen</h1>
+        <p class="tagline">Constructed Language Generator for Writers and World-Builders</p>
+    </header>
+
+    <main>
+        <div class="container">
+            <!-- Generator Form -->
+            <section id="generator-form" class="card">
+                <h2>Create a New Language</h2>
+                
+                <div class="form-group">
+                    <label for="language-name">Language Name</label>
+                    <input type="text" id="language-name" placeholder="e.g., Elvish, Dwarvish, Thalassian">
+                </div>
+
+                <div class="form-group">
+                    <label for="seed">Random Seed (optional)</label>
+                    <input type="number" id="seed" placeholder="Leave empty for random">
+                    <small>Use a seed to reproduce the same language</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="num-words">Number of Words</label>
+                        <input type="number" id="num-words" value="200" min="50" max="500">
+                    </div>
+                    <div class="form-group">
+                        <label for="frequency">Phoneme Frequency</label>
+                        <select id="frequency">
+                            <option value="fast">Fast Dropoff</option>
+                            <option value="medium" selected>Medium Dropoff</option>
+                            <option value="equiprobable">Equiprobable</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Phonology Selection -->
+                <fieldset class="phonology-section">
+                    <legend>Phonology</legend>
+                    
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="preset">Use Preset</button>
+                        <button class="tab-btn" data-tab="custom">Custom Phonemes</button>
+                        <button class="tab-btn" data-tab="random">Random</button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-preset">
+                        <div class="form-group">
+                            <label for="preset-select">Language Preset</label>
+                            <select id="preset-select">
+                                <option value="">Select a preset...</option>
+                                {% for name, data in presets.items() %}
+                                <option value="{{ name }}">{{ name|title }} - {{ data.description }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div id="preset-info" class="preset-info hidden">
+                            <p><strong>Consonants:</strong> <span id="preset-consonants"></span></p>
+                            <p><strong>Vowels:</strong> <span id="preset-vowels"></span></p>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-custom">
+                        <div class="form-group">
+                            <label>Consonants (click to select)</label>
+                            <div id="consonant-picker" class="phoneme-picker"></div>
+                            <input type="hidden" id="custom-consonants">
+                        </div>
+                        <div class="form-group">
+                            <label>Vowels (click to select)</label>
+                            <div id="vowel-picker" class="phoneme-picker"></div>
+                            <input type="hidden" id="custom-vowels">
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-random">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="num-consonants">Number of Consonants</label>
+                                <input type="number" id="num-consonants" value="20" min="5" max="40">
+                            </div>
+                            <div class="form-group">
+                                <label for="num-vowels">Number of Vowels</label>
+                                <input type="number" id="num-vowels" value="7" min="3" max="15">
+                            </div>
+                        </div>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" id="include-diphthongs" checked>
+                                Include diphthongs
+                            </label>
+                            <label>
+                                <input type="checkbox" id="include-long-vowels">
+                                Include long vowels
+                            </label>
+                            <label>
+                                <input type="checkbox" id="include-tones">
+                                Include tones
+                            </label>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <button type="button" id="generate-btn" class="btn btn-primary">
+                    ✨ Generate Language
+                </button>
+            </section>
+
+            <!-- Results Section (hidden until generation) -->
+            <section id="results" class="card hidden">
+                <div class="results-header">
+                    <h2 id="result-name">Generated Language</h2>
+                    <div class="export-buttons">
+                        <button class="btn btn-secondary" id="export-json">📄 Export JSON</button>
+                        <button class="btn btn-secondary" id="export-html">📝 Export HTML</button>
+                    </div>
+                </div>
+
+                <!-- Phonology Results -->
+                <div class="result-section">
+                    <h3>Phonology</h3>
+                    <div class="phoneme-display">
+                        <div>
+                            <h4>Consonants</h4>
+                            <div id="result-consonants" class="phoneme-list"></div>
+                        </div>
+                        <div>
+                            <h4>Vowels</h4>
+                            <div id="result-vowels" class="phoneme-list"></div>
+                        </div>
+                        <div id="result-diphthongs-container">
+                            <h4>Diphthongs</h4>
+                            <div id="result-diphthongs" class="phoneme-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grammar Results -->
+                <div class="result-section">
+                    <h3>Grammar</h3>
+                    <div class="grammar-grid">
+                        <div class="grammar-item">
+                            <span class="label">Word Order</span>
+                            <span id="result-word-order" class="value"></span>
+                        </div>
+                        <div class="grammar-item">
+                            <span class="label">Adjective Position</span>
+                            <span id="result-adj-order" class="value"></span>
+                        </div>
+                        <div class="grammar-item">
+                            <span class="label">Genders</span>
+                            <span id="result-genders" class="value"></span>
+                        </div>
+                        <div class="grammar-item">
+                            <span class="label">Cases</span>
+                            <span id="result-cases" class="value"></span>
+                        </div>
+                        <div class="grammar-item">
+                            <span class="label">Tenses</span>
+                            <span id="result-tenses" class="value"></span>
+                        </div>
+                        <div class="grammar-item">
+                            <span class="label">Plural Suffix</span>
+                            <span id="result-plural" class="value"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Affixes -->
+                <div class="result-section">
+                    <h3>Derivational Affixes</h3>
+                    <table id="affixes-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Function</th>
+                                <th>Type</th>
+                                <th>Spelling</th>
+                                <th>IPA</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Sample Words -->
+                <div class="result-section">
+                    <h3>Sample Vocabulary</h3>
+                    <div class="vocabulary-controls">
+                        <input type="text" id="word-search" placeholder="Search words...">
+                        <select id="pos-filter">
+                            <option value="">All parts of speech</option>
+                            <option value="noun">Nouns</option>
+                            <option value="verb">Verbs</option>
+                            <option value="adjective">Adjectives</option>
+                            <option value="adverb">Adverbs</option>
+                        </select>
+                    </div>
+                    <table id="words-table" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>English</th>
+                                <th>Spelling</th>
+                                <th>IPA</th>
+                                <th>Part of Speech</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <button id="load-more-words" class="btn btn-secondary hidden">Load All Words</button>
+                </div>
+
+                <!-- Word Translator -->
+                <div class="result-section">
+                    <h3>Translate a Word</h3>
+                    <div class="translator">
+                        <input type="text" id="translate-input" placeholder="Enter English word">
+                        <select id="translate-pos">
+                            <option value="noun">Noun</option>
+                            <option value="verb">Verb</option>
+                            <option value="adjective">Adjective</option>
+                            <option value="adverb">Adverb</option>
+                        </select>
+                        <button id="translate-btn" class="btn btn-primary">Translate</button>
+                    </div>
+                    <div id="translation-result" class="translation-result hidden"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>ConlangGen - Based on the <a href="https://www.vulgarlang.com/" target="_blank">Vulgarlang</a> model</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

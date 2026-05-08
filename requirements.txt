@@ -1,0 +1,3 @@
+# ConlangGen Web - Python Dependencies
+
+flask>=2.0.0
