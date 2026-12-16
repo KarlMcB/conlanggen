@@ -1,0 +1,180 @@
+% Astronomy course poster (11 x 17 in, tabloid)
+% Compile twice with:  pdflatex astronomy_poster.tex
+% (two runs are needed so TikZ can position everything on the page)
+\documentclass{article}
+\usepackage[paperwidth=11in,paperheight=17in,margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shadings,calc}
+
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 % no hyphenated words on a poster
+
+% ------------------------------------------------------------------
+% EDIT ME: details shown in the bottom bar
+% ------------------------------------------------------------------
+\newcommand{\signupnote}{Sign up through your counselor}
+\newcommand{\teachername}{Your Name}
+\newcommand{\roomnumber}{Room \#}
+% ------------------------------------------------------------------
+
+\definecolor{spacenavy}{HTML}{0A0E27}
+\definecolor{nebula}{HTML}{3B1F7A}
+\definecolor{cosmicteal}{HTML}{0E6E7E}
+\definecolor{stargold}{HTML}{FFC857}
+\definecolor{iceblue}{HTML}{9AD1FF}
+\definecolor{coral}{HTML}{FF6B6B}
+
+% Topic card: x, y (top edge), heading, body text (units are inches)
+\newcommand{\card}[4]{%
+  \node[anchor=north west, rounded corners=10pt,
+        fill=spacenavy!88!nebula, fill opacity=0.9,
+        draw=iceblue, draw opacity=0.55, line width=0.8pt,
+        minimum width=4.75in, minimum height=1.4in,
+        text width=4.35in, inner xsep=0.2in, inner ysep=0.12in,
+        align=left, text opacity=1, text=white]
+        at (#1,#2) {{\bfseries\Large\color{stargold}#3\par}\vspace{3pt}{\large #4}};}
+
+\begin{document}
+\thispagestyle{empty}
+\noindent
+\begin{tikzpicture}[remember picture, overlay,
+                    shift={(current page.south west)}, x=1in, y=1in]
+
+% ---------- Background ----------
+\begin{scope}
+  \clip (0,0) rectangle (11,17);
+  \fill[spacenavy] (0,0) rectangle (11,17);
+  \shade[inner color=nebula, outer color=spacenavy] (2.0,15.2) circle (5);
+  \shade[inner color=cosmicteal!80!black, outer color=spacenavy] (10.5,3.2) circle (5);
+  \shade[inner color=magenta!35!black, outer color=spacenavy] (9,9.5) circle (3.5);
+\end{scope}
+
+% Stars (fixed seed so the sky is the same every compile)
+\pgfmathsetseed{2026}
+\foreach \i in {1,...,320}{
+  \pgfmathsetmacro{\sx}{rnd*11}
+  \pgfmathsetmacro{\sy}{rnd*17}
+  \pgfmathsetmacro{\sr}{0.008+rnd*0.022}
+  \pgfmathsetmacro{\so}{0.25+rnd*0.75}
+  \fill[white, opacity=\so] (\sx,\sy) circle (\sr);
+}
+
+% Sparkles
+\foreach \x/\y in {1.1/15.4, 5.0/16.6, 10.3/12.3, 0.7/6.9, 10.4/1.9}{
+  \draw[white, line width=0.6pt] (\x-0.14,\y)--(\x+0.14,\y) (\x,\y-0.14)--(\x,\y+0.14);
+  \draw[white, line width=0.3pt] (\x-0.07,\y-0.07)--(\x+0.07,\y+0.07)
+                                 (\x-0.07,\y+0.07)--(\x+0.07,\y-0.07);
+}
+
+% ---------- Constellation (Big Dipper) ----------
+\coordinate (da) at (5.4,15.35);
+\coordinate (db) at (6.3,15.65);
+\coordinate (dc) at (7.2,15.70);
+\coordinate (dd) at (8.0,15.35);
+\coordinate (de) at (8.15,14.6);
+\coordinate (df) at (9.4,14.65);
+\coordinate (dg) at (9.5,15.45);
+\draw[iceblue!80, line width=0.8pt, opacity=0.8]
+  (da)--(db)--(dc)--(dd)--(de)--(df)--(dg)--(dd);
+\foreach \p in {da,db,dc,dd,de,df,dg}{
+  \fill[iceblue, opacity=0.25] (\p) circle (0.13);
+  \fill[white] (\p) circle (0.05);
+}
+\node[iceblue, font=\scriptsize\itshape, opacity=0.85] at (8.75,14.3) {Ursa Major};
+
+% ---------- Header ----------
+\node[anchor=west, text=stargold, font=\bfseries\large, inner sep=0]
+  at (0.8,16.3) {\textls[200]{\Large NEW COURSE}};
+\node[anchor=west, text=white, font=\large, inner sep=0]
+  at (0.8,15.9) {No experience required. Just curiosity.};
+
+% Title (coral shadow, then gold)
+\node[inner sep=0] at (5.54,13.31)
+  {\resizebox{9.4in}{!}{\bfseries\color{coral}ASTRONOMY}};
+\node[inner sep=0] at (5.5,13.35)
+  {\resizebox{9.4in}{!}{\bfseries\color{stargold}ASTRONOMY}};
+
+\node[text=iceblue, inner sep=0, font=\large]
+  at (5.5,12.45) {\textls[300]{EXPLORE THE UNIVERSE}};
+
+\node[text=white, text width=8.6in, align=center, inner sep=0,
+      font=\fontsize{24}{30}\selectfont\itshape]
+  at (5.5,11.6) {Have you ever looked up at the night sky and wondered
+                 what's really out there?};
+
+% ---------- Planet ----------
+\begin{scope}[shift={(2.0,9.9)}, rotate=-18]
+  % back half of the rings
+  \draw[stargold!70!coral, line width=7pt, opacity=0.55]
+    (0:1.55 and 0.4) arc (0:180:1.55 and 0.4);
+  \draw[iceblue!80, line width=2.5pt, opacity=0.6]
+    (0:1.85 and 0.48) arc (0:180:1.85 and 0.48);
+  % planet body
+  \shade[ball color=orange!80!yellow] (0,0) circle (0.82);
+  \begin{scope}
+    \clip (0,0) circle (0.82);
+    \draw[orange!40!brown, line width=3pt, opacity=0.35] (-1,0.3)--(1,0.3);
+    \draw[orange!40!brown, line width=5pt, opacity=0.25] (-1,-0.05)--(1,-0.05);
+    \draw[orange!40!brown, line width=2pt, opacity=0.35] (-1,-0.4)--(1,-0.4);
+  \end{scope}
+  % front half of the rings
+  \draw[stargold!70!coral, line width=7pt, opacity=0.8]
+    (180:1.55 and 0.4) arc (180:360:1.55 and 0.4);
+  \draw[iceblue!80, line width=2.5pt, opacity=0.85]
+    (180:1.85 and 0.48) arc (180:360:1.85 and 0.48);
+\end{scope}
+
+\node[anchor=west, text=white, text width=6.2in, align=left, inner sep=0,
+      font=\fontsize{17}{22}\selectfont]
+  at (4.0,9.9) {Explore the constellations, tour our solar system, and
+                venture into distant galaxies. Then dig into the strangest
+                ideas in science, from the Big Bang to black holes.};
+
+% ---------- Topic cards ----------
+\card{0.6}{8.4}{Constellations}
+     {Learn to read the night sky, one star pattern at a time.}
+\card{5.65}{8.4}{Our Solar System}
+     {Tour the planets, moons, and more in our own cosmic neighborhood.}
+\card{0.6}{6.85}{Galaxies \& Beyond}
+     {Venture into distant galaxies and see how the universe has changed over time.}
+\card{5.65}{6.85}{Big Bang to Black Holes}
+     {Dig into some of the strangest ideas in all of science.}
+\card{0.6}{5.3}{A Look Back}
+     {Discover how people have studied the sky throughout history.}
+\card{5.65}{5.3}{The Future of Space}
+     {Explore space-science technology and what's next for exploration and travel.}
+
+% ---------- Big questions banner ----------
+\node[anchor=north west, rounded corners=14pt,
+      left color=nebula, right color=cosmicteal,
+      draw=stargold, line width=1pt,
+      minimum width=9.8in, minimum height=0.95in,
+      text width=9.2in, align=center, text=white,
+      font=\fontsize{18}{23}\selectfont\bfseries\itshape]
+  at (0.6,3.65) {Are we alone? What other worlds might exist beyond our own,
+                 and what might life look like on them?};
+
+% ---------- Interdisciplinary note ----------
+\node[text=white!90, text width=8.6in, align=center, inner sep=0,
+      font=\fontsize{14}{19}\selectfont]
+  at (5.5,2.1) {Astronomy brings together different areas of science.
+                You'll pick up a little physics and chemistry, and use some
+                basic math to make sense of the scale of the universe.};
+
+% ---------- Call to action ----------
+\node[rounded corners=14pt, fill=stargold, text=spacenavy,
+      minimum width=9.8in, minimum height=0.85in,
+      text width=9.2in, align=center]
+  at (5.5,0.975) {{\bfseries\Large Come ready to wonder.\par}%
+                  {\small \signupnote\quad$\bullet$\quad
+                   Questions? See \teachername, \roomnumber}};
+
+\end{tikzpicture}
+\end{document}
